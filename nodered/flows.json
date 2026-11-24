@@ -1,0 +1,618 @@
+[
+  {
+    "id": "final-tab",
+    "type": "tab",
+    "label": "Door knock detector",
+    "disabled": false,
+    "info": "ESP32 door-knock detector: knock alerts plus microphone and MPU6050 readings"
+  },
+  {
+    "id": "sensor-mqtt",
+    "type": "mqtt in",
+    "z": "final-tab",
+    "name": "ESP32 sensors",
+    "topic": "iot/T17/telemetry",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "a5f0c1d2e3b40020",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 120,
+    "wires": [
+      [
+        "split-sensors",
+        "raw-debug",
+        "stale-watchdog"
+      ]
+    ]
+  },
+  {
+    "id": "split-sensors",
+    "type": "function",
+    "z": "final-tab",
+    "name": "Read sensor values",
+    "func": "return [\n  {payload: msg.payload.accel_g, topic: \"Acceleration\"},\n  {payload: msg.payload.mic_level, topic: \"Microphone\"},\n  {payload: msg.payload.knocks},\n  {payload: `${msg.payload.rssi} dBm (msg #${msg.payload.seq}, up ${msg.payload.uptime_s} s)`}\n];",
+    "outputs": 4,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 350,
+    "y": 120,
+    "wires": [
+      [
+        "accel-gauge",
+        "sensor-chart"
+      ],
+      [
+        "mic-gauge",
+        "sensor-chart"
+      ],
+      [
+        "knock-count"
+      ],
+      [
+        "wifi-signal"
+      ]
+    ]
+  },
+  {
+    "id": "raw-debug",
+    "type": "debug",
+    "z": "final-tab",
+    "name": "raw sensor data",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 360,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "accel-gauge",
+    "type": "ui-gauge",
+    "z": "final-tab",
+    "name": "Acceleration",
+    "group": "sensor-group",
+    "order": 1,
+    "value": "payload",
+    "valueType": "msg",
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Acceleration",
+    "alwaysShowTitle": false,
+    "floatingTitlePosition": "top-left",
+    "units": "g",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#5cd65c"
+      },
+      {
+        "from": "1.5",
+        "color": "#ffc800"
+      },
+      {
+        "from": "2.5",
+        "color": "#ea5353"
+      }
+    ],
+    "min": 0,
+    "max": "4",
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 600,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "mic-gauge",
+    "type": "ui-gauge",
+    "z": "final-tab",
+    "name": "Microphone",
+    "group": "sensor-group",
+    "order": 2,
+    "value": "payload",
+    "valueType": "msg",
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Microphone",
+    "alwaysShowTitle": false,
+    "floatingTitlePosition": "top-left",
+    "units": "level",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#5cd65c"
+      },
+      {
+        "from": "1000",
+        "color": "#ffc800"
+      },
+      {
+        "from": "2500",
+        "color": "#ea5353"
+      }
+    ],
+    "min": 0,
+    "max": "4095",
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 600,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "sensor-chart",
+    "type": "ui-chart",
+    "z": "final-tab",
+    "group": "sensor-group",
+    "name": "Sensor history",
+    "label": "Sensor history",
+    "order": 3,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "bins": 10,
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": 2,
+    "showLegend": true,
+    "removeOlder": 5,
+    "removeOlderUnit": "60",
+    "colors": [
+      "#0064a4",
+      "#ff7f0e"
+    ],
+    "width": 6,
+    "height": 4,
+    "className": "",
+    "interpolation": "linear",
+    "x": 600,
+    "y": 220,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "knock-mqtt",
+    "type": "mqtt in",
+    "z": "final-tab",
+    "name": "ESP32 knocks",
+    "topic": "iot/T17/knock",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "a5f0c1d2e3b40020",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 340,
+    "wires": [
+      [
+        "format-knock",
+        "knock-debug"
+      ]
+    ]
+  },
+  {
+    "id": "format-knock",
+    "type": "function",
+    "z": "final-tab",
+    "name": "Format knock",
+    "func": "const when = new Date(Date.now() - (msg.payload.ago_ms || 0));\nconst time = when.toLocaleTimeString();\nconst raps = msg.payload.raps;\nreturn [\n  {payload: `Someone is knocking! (${raps} raps at ${time})`},\n  {payload: `${time} (${raps} raps)`}\n];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 350,
+    "y": 340,
+    "wires": [
+      [
+        "knock-notify"
+      ],
+      [
+        "last-knock"
+      ]
+    ]
+  },
+  {
+    "id": "knock-debug",
+    "type": "debug",
+    "z": "final-tab",
+    "name": "knock events",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 350,
+    "y": 400,
+    "wires": []
+  },
+  {
+    "id": "knock-notify",
+    "type": "ui-notification",
+    "z": "final-tab",
+    "ui": "a5f0c1d2e3b40010",
+    "position": "top right",
+    "colorDefault": false,
+    "color": "#ea5353",
+    "displayTime": "10",
+    "showCountdown": true,
+    "outputs": 1,
+    "allowDismiss": true,
+    "dismissText": "Dismiss",
+    "allowConfirm": false,
+    "confirmText": "Confirm",
+    "raw": false,
+    "className": "",
+    "name": "Knock alert",
+    "x": 600,
+    "y": 320,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "last-knock",
+    "type": "ui-text",
+    "z": "final-tab",
+    "group": "door-group",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "name": "Last knock",
+    "label": "Last knock",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": false,
+    "className": "",
+    "x": 600,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "knock-count",
+    "type": "ui-text",
+    "z": "final-tab",
+    "group": "door-group",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "name": "Knocks since boot",
+    "label": "Knocks since ESP32 boot",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": false,
+    "className": "",
+    "x": 620,
+    "y": 440,
+    "wires": []
+  },
+  {
+    "id": "status-mqtt",
+    "type": "mqtt in",
+    "z": "final-tab",
+    "name": "device status",
+    "topic": "iot/T17/status",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "a5f0c1d2e3b40020",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 520,
+    "wires": [
+      [
+        "device-status",
+        "offline-detector"
+      ]
+    ]
+  },
+  {
+    "id": "device-status",
+    "type": "ui-text",
+    "z": "final-tab",
+    "group": "door-group",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "name": "Device status",
+    "label": "Device status",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": false,
+    "className": "",
+    "x": 620,
+    "y": 500,
+    "wires": []
+  },
+  {
+    "id": "offline-detector",
+    "type": "function",
+    "z": "final-tab",
+    "name": "offline detector",
+    "func": "// Alert only when the status CHANGES to offline (the broker sends our Last Will).\nconst state = String(msg.payload).trim();\nconst prev = context.get('state');\ncontext.set('state', state);\nif (state === 'offline' && prev !== 'offline') {\n  return { payload: `ALERT: device offline at ${new Date().toLocaleTimeString()}` };\n}\nreturn null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 350,
+    "y": 560,
+    "wires": [
+      [
+        "offline-notify"
+      ]
+    ]
+  },
+  {
+    "id": "stale-watchdog",
+    "type": "trigger",
+    "z": "final-tab",
+    "name": "stale-data watchdog",
+    "op1": "",
+    "op2": "WARNING: no sensor data for 5 s (status may still say online)",
+    "op1type": "nul",
+    "op2type": "str",
+    "duration": "5",
+    "extend": true,
+    "overrideDelay": false,
+    "units": "s",
+    "reset": "",
+    "bytopic": "all",
+    "topic": "topic",
+    "outputs": 1,
+    "x": 370,
+    "y": 620,
+    "wires": [
+      [
+        "offline-notify"
+      ]
+    ]
+  },
+  {
+    "id": "offline-notify",
+    "type": "ui-notification",
+    "z": "final-tab",
+    "ui": "a5f0c1d2e3b40010",
+    "position": "top right",
+    "colorDefault": false,
+    "color": "#ffc800",
+    "displayTime": "3600",
+    "showCountdown": false,
+    "outputs": 1,
+    "allowDismiss": true,
+    "dismissText": "Dismiss",
+    "allowConfirm": false,
+    "confirmText": "Confirm",
+    "raw": false,
+    "className": "",
+    "name": "Device alert",
+    "x": 620,
+    "y": 580,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "wifi-signal",
+    "type": "ui-text",
+    "z": "final-tab",
+    "group": "door-group",
+    "order": 4,
+    "width": 6,
+    "height": 1,
+    "name": "Wi-Fi signal",
+    "label": "Wi-Fi signal",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": false,
+    "className": "",
+    "x": 620,
+    "y": 660,
+    "wires": []
+  },
+  {
+    "id": "door-group",
+    "type": "ui-group",
+    "name": "Door",
+    "page": "sensor-page",
+    "width": 6,
+    "height": 1,
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "sensor-group",
+    "type": "ui-group",
+    "name": "Breadboard sensors",
+    "page": "sensor-page",
+    "width": 6,
+    "height": 1,
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "sensor-page",
+    "type": "ui-page",
+    "name": "Sensors",
+    "ui": "a5f0c1d2e3b40010",
+    "path": "/sensors",
+    "icon": "sensors",
+    "layout": "grid",
+    "theme": "a5f0c1d2e3b40011",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": 0,
+        "cols": 3
+      },
+      {
+        "name": "Tablet",
+        "px": 576,
+        "cols": 6
+      },
+      {
+        "name": "Desktop",
+        "px": 1024,
+        "cols": 12
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "a5f0c1d2e3b40020",
+    "type": "mqtt-broker",
+    "name": "EMQX Cloud",
+    "broker": "",
+    "port": "8883",
+    "tls": "a5f0c1d2e3b40021",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": true,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "a5f0c1d2e3b40021",
+    "type": "tls-config",
+    "name": "EMQX TLS",
+    "cert": "",
+    "key": "",
+    "ca": "",
+    "certname": "",
+    "keyname": "",
+    "caname": "",
+    "servername": "",
+    "verifyservercert": true,
+    "alpnprotocol": ""
+  },
+  {
+    "id": "a5f0c1d2e3b40010",
+    "type": "ui-base",
+    "name": "Dashboard",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "showPageTitle": true,
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "a5f0c1d2e3b40011",
+    "type": "ui-theme",
+    "name": "Default Theme",
+    "colors": {
+      "surface": "#ffffff",
+      "primary": "#0094CE",
+      "bgPage": "#eeeeee",
+      "groupBg": "#ffffff",
+      "groupOutline": "#cccccc"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "4px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "sensor-modules",
+    "type": "global-config",
+    "env": [],
+    "modules": {
+      "@flowfuse/node-red-dashboard": "1.36.0"
+    }
+  }
+]
