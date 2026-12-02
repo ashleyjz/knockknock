@@ -38,6 +38,7 @@
 #include <Preferences.h>
 #include <math.h>
 #include "iot_provision.h"
+#include "iot_ca_certs.h"  // Lab 6 / SkillsCheckB: verify EMQX broker cert
 
 // ---------------- MQTT (same broker and topic layout as Lab 5) ----------------
 #define TEAM_ID "T17"
@@ -445,10 +446,22 @@ void saveTuning() {
   preferences.end();
 }
 
+void configureMqtt();  // defined below; used by live PROVISION reconnect
+
 void printTuning() {
   Serial.printf("Thresholds: MIC %.0f (now %.0f)  ACC %.3f g (now %.3f g)   [defaults MIC %.0f, ACC %.3f]\n",
                 (float)micMinThr, micThr(), (float)accMinThr, accThr(), MIC_MIN_THR, ACC_MIN_THR);
   Serial.println("  Change: MIC <level>  ACC <g>  DEFAULTS   (higher = less sensitive; saved on the board)");
+  Serial.println("  Network: type PROVISION or FORGET anytime (then Enter)");
+}
+
+void reconnectWifiWithSavedCreds() {
+  if (mqtt.connected()) mqtt.disconnect();
+  WiFi.disconnect(false, false);
+  delay(100);
+  WiFi.begin(credentials.wifiName.c_str(), credentials.wifiPassword.c_str());
+  configureMqtt();
+  Serial.printf("Reconnecting to Wi-Fi \"%s\"...\n", credentials.wifiName.c_str());
 }
 
 void handleTuningCommand(String line) {
@@ -459,6 +472,18 @@ void handleTuningCommand(String line) {
   String cmd = space < 0 ? line : line.substring(0, space);
   float value = space < 0 ? NAN : line.substring(space + 1).toFloat();
 
+  // Allow PROVISION / FORGET anytime — the 3 s boot window is easy to miss.
+  if (cmd == "PROVISION") {
+    provision();
+    reconnectWifiWithSavedCreds();
+    return;
+  }
+  if (cmd == "FORGET") {
+    forgetCredentials();
+    Serial.println("Type PROVISION to enter new Wi-Fi / MQTT details.");
+    return;
+  }
+
   if (cmd == "MIC" && value >= 20 && value <= 4095) {
     micMinThr = value;
   } else if (cmd == "ACC" && value >= 0.005f && value <= 2.0f) {
@@ -467,8 +492,8 @@ void handleTuningCommand(String line) {
     micMinThr = MIC_MIN_THR;
     accMinThr = ACC_MIN_THR;
   } else if (cmd != "THR" && cmd != "HELP") {
-    Serial.printf("Unknown or out-of-range command \"%s\". MIC takes 20-4095, ACC takes 0.005-2.0.\n",
-                  line.c_str());
+    Serial.printf("Unknown or out-of-range command \"%s\".\n", line.c_str());
+    Serial.println("  MIC <20-4095>  ACC <0.005-2.0>  DEFAULTS  PROVISION  FORGET");
     printTuning();
     return;
   }
@@ -504,10 +529,9 @@ const char* mqttStateText(int s) {
 }
 
 void configureMqtt() {
-  // WARNING: the connection is encrypted, but we are NOT verifying the broker's
-  // certificate. A fake hotspot could pretend to be our broker and collect the
-  // MQTT password. (Lab 6 fixes this by checking the certificate.)
-  secureClient.setInsecure();
+  // Lab 6 / SkillsCheckB: encrypt AND verify the broker certificate (EMQX uses DigiCert).
+  // Do not use setInsecure() — a fake hotspot could otherwise steal the MQTT password.
+  secureClient.setCACert(DIGICERT_GLOBAL_ROOT_G2_PEM);
   mqtt.setServer(credentials.mqttHost.c_str(), MQTT_PORT);  // keeps the pointer: mqttHost must not change
   mqtt.setKeepAlive(MQTT_KEEPALIVE_S);
   mqtt.setSocketTimeout(5);
@@ -521,6 +545,9 @@ bool connectMqtt() {
   // publishes a retained "offline" on our status topic for us.
   if (!mqtt.connect(clientId.c_str(), credentials.mqttUser.c_str(), credentials.mqttPassword.c_str(),
                     STATUS_TOPIC, 1, true, "offline")) {
+    char err[128];
+    int code = secureClient.lastError(err, sizeof err);
+    if (code != 0) Serial.printf("TLS error %d: %s\n", code, err);
     Serial.printf("MQTT: failed, %s\n", mqttStateText(mqtt.state()));
     return false;
   }
@@ -588,7 +615,7 @@ void networkTask(void*) {
     }
     if (!wifiUp && millis() - lastWifiReport >= 10000) {
       lastWifiReport = millis();
-      Serial.printf("Wi-Fi: still trying \"%s\": %s (status %d). Reset and type PROVISION to change it.\n",
+      Serial.printf("Wi-Fi: still trying \"%s\": %s (status %d). Type PROVISION (then Enter) to change it.\n",
                     credentials.wifiName.c_str(), wifiStatusText(status), (int)status);
     }
     // Reconnect with exponential backoff + jitter, so 40 boards coming back after
