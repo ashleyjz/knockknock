@@ -105,7 +105,7 @@ const int      MAX_RAPS       = 10;    // more than this is hammering / rattling
 // instead of one line each they are summarised every BLIP_REPORT_MS.
 // Set LOG_SOUND_ONLY = true to print them all again while tuning.
 const bool     LOG_SOUND_ONLY = false;
-const uint32_t BLIP_REPORT_MS = 10000;
+const uint32_t BLIP_REPORT_MS = 60000;
 
 const uint32_t LED_ON_MS      = 3000;  // how long LED1 stays on after a knock
 const uint32_t RAP_BLINK_MS   = 60;
@@ -613,7 +613,7 @@ void networkTask(void*) {
       else Serial.println("Wi-Fi disconnected");
       wifiWasUp = wifiUp;
     }
-    if (!wifiUp && millis() - lastWifiReport >= 10000) {
+    if (!wifiUp && millis() - lastWifiReport >= 60000) {
       lastWifiReport = millis();
       Serial.printf("Wi-Fi: still trying \"%s\": %s (status %d). Type PROVISION (then Enter) to change it.\n",
                     credentials.wifiName.c_str(), wifiStatusText(status), (int)status);
