@@ -1,0 +1,28 @@
+#pragma once
+// Template: Root CA certificates for TLS server verification (Lab 6 / SkillsCheckB).
+//
+// Copy this file to iot_ca_certs.h and paste the matching root PEM for your broker:
+//   - HiveMQ Cloud  -> ISRG Root X1
+//       openssl s_client -connect <cluster>.s1.eu.hivemq.cloud:8883 -showcerts
+//       PEM source: https://letsencrypt.org/certs/isrgrootx1.pem
+//   - EMQX Cloud    -> DigiCert Global Root G2 (same as emqxsl-ca.crt)
+//       openssl s_client -connect <your-emqx-host>:8883 -showcerts
+//
+// A root CA certificate is public; it is fine to commit the filled-in header.
+// In main.cpp use:
+//   secureClient.setCACert(DIGICERT_GLOBAL_ROOT_G2_PEM);  // EMQX
+//   // or
+//   secureClient.setCACert(ISRG_ROOT_X1_PEM);             // HiveMQ
+// Do NOT use setInsecure() once this is filled in.
+
+// HiveMQ / Let's Encrypt
+static const char ISRG_ROOT_X1_PEM[] =
+"-----BEGIN CERTIFICATE-----\n"
+"PASTE_ISRG_ROOT_X1_PEM_LINES_HERE\n"
+"-----END CERTIFICATE-----\n";
+
+// EMQX / DigiCert Global Root G2
+static const char DIGICERT_GLOBAL_ROOT_G2_PEM[] =
+"-----BEGIN CERTIFICATE-----\n"
+"PASTE_DIGICERT_GLOBAL_ROOT_G2_PEM_LINES_HERE\n"
+"-----END CERTIFICATE-----\n";
