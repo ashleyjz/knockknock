@@ -38,6 +38,7 @@
 #include <Preferences.h>
 #include <math.h>
 #include "iot_provision.h"
+#include "iot_ca_certs.h"
 
 // ---------------- MQTT (same broker and topic layout as Lab 5) ----------------
 #define TEAM_ID "T17"
@@ -507,7 +508,7 @@ void configureMqtt() {
   // WARNING: the connection is encrypted, but we are NOT verifying the broker's
   // certificate. A fake hotspot could pretend to be our broker and collect the
   // MQTT password. (Lab 6 fixes this by checking the certificate.)
-  secureClient.setInsecure();
+  secureClient.setCACert(DIGICERT_GLOBAL_ROOT_CA_PEM);
   mqtt.setServer(credentials.mqttHost.c_str(), MQTT_PORT);  // keeps the pointer: mqttHost must not change
   mqtt.setKeepAlive(MQTT_KEEPALIVE_S);
   mqtt.setSocketTimeout(5);
